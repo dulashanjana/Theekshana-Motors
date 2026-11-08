@@ -141,7 +141,8 @@ export default function HomePage() {
           <div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/40 to-black/70" />
         </div>
 
-        <div className="absolute inset-y-0 right-1/3 w-24 bg-red-600 z-10 hidden lg:block transform -skew-x-12 translate-x-12 shadow-2xl opacity-90" />
+        {/* RED DIAGONAL ACCENT BAR (SUBTLE & BACKROUND LAYER) */}
+        <div className="absolute inset-y-0 right-1/3 w-24 bg-red-600/50 z-0 hidden lg:block transform -skew-x-12 translate-x-12 shadow-xl backdrop-blur-xs pointer-events-none" />
 
         <div className="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-20 pb-8 h-full flex flex-col justify-between">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center my-auto">
@@ -149,7 +150,7 @@ export default function HomePage() {
               initial={{ opacity: 0, x: -50 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.8 }}
-              className="lg:col-span-7 space-y-6 text-white"
+              className="lg:col-span-7 space-y-6 text-white relative z-10"
             >
               <div className="inline-flex items-center gap-2 px-3 py-1 bg-red-600/90 text-white text-xs font-bold uppercase tracking-widest rounded-sm">
                 <MapPin className="w-3.5 h-3.5" /> Premier Auto Care Hub
@@ -180,13 +181,14 @@ export default function HomePage() {
               </div>
             </motion.div>
 
+            {/* FLOATING STATS CARD (FOREGROUND LAYER WITH Z-INDEX) */}
             <motion.div 
               initial={{ opacity: 0, y: 50 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 0.2 }}
-              className="lg:col-span-5"
+              className="lg:col-span-5 relative z-10"
             >
-              <div className="bg-slate-900/85 backdrop-blur-md border border-slate-700/60 p-8 rounded-2xl shadow-2xl text-white space-y-6">
+              <div className="bg-slate-900/90 backdrop-blur-md border border-slate-700/60 p-8 rounded-2xl shadow-2xl text-white space-y-6">
                 <div className="border-b border-slate-800 pb-5">
                   <span className="text-xs uppercase tracking-widest font-bold text-slate-400 block mb-1">
                     GUARANTEED
@@ -241,7 +243,7 @@ export default function HomePage() {
         </div>
       </section>
 
-     {/* ---------------- SERVICES SECTION WITH AUTO-SLIDING BACKGROUND ---------------- */}
+      {/* ---------------- SERVICES SECTION WITH AUTO-SLIDING BACKGROUND ---------------- */}
       <div id="services" className="relative scroll-mt-20 overflow-hidden py-24">
         {/* Background Slider Layer with Smooth CSS Transition */}
         <div className="absolute inset-0 z-0 pointer-events-none">
@@ -258,6 +260,7 @@ export default function HomePage() {
           <Services onSelectService={handleOpenBooking} />
         </div>
       </div>
+
       {/* ---------------- ABOUT US SECTION ---------------- */}
       <section id="about" className="py-20 bg-slate-900 text-white relative scroll-mt-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
