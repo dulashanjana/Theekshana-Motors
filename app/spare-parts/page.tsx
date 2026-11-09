@@ -2,7 +2,10 @@
 
 import React, { useEffect, useState, useMemo, useCallback } from "react";
 import Link from "next/link";
-import { Search, Filter, Car, ShoppingBag, RefreshCw, X } from "lucide-react";
+import { Search, Filter, Car, ShoppingBag, RefreshCw, X, PlusCircle, Check } from "lucide-react";
+import { useCartStore } from "@/lib/useCartStore";
+import CartDrawer from "../components/CartDrawer";
+import CheckoutModal from "../components/CheckoutModal";
 
 interface SparePart {
   id: number;
@@ -22,6 +25,15 @@ export default function SparePartsPage() {
   const [selectedModel, setSelectedModel] = useState("All");
   const [searchTerm, setSearchTerm] = useState("");
   const [loading, setLoading] = useState(true);
+
+  // Cart & Modals States
+  const { cart, addToCart } = useCartStore();
+  const [isCartOpen, setIsCartOpen] = useState(false);
+  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const [addedItemId, setAddedItemId] = useState<number | null>(null);
+
+  // Total item count in cart for badge
+  const cartItemCount = cart.reduce((total, item) => total + item.quantity, 0);
 
   // Fetch complete dataset once to construct dynamic filter options
   useEffect(() => {
@@ -60,10 +72,10 @@ export default function SparePartsPage() {
     }
   }, [selectedBrand, selectedModel, searchTerm]);
 
-  // Trigger search on filter changes or manual triggers
+  // Trigger search on filter changes
   useEffect(() => {
     fetchParts();
-  }, [selectedBrand, selectedModel]);
+  }, [selectedBrand, selectedModel, fetchParts]);
 
   // Extract unique brands without duplicate casing
   const brandsList = useMemo(() => {
@@ -109,6 +121,24 @@ export default function SparePartsPage() {
     setSearchTerm("");
   };
 
+  // Add Item to Cart Handler
+  const handleAddToCart = (part: SparePart) => {
+    addToCart({
+      id: String(part.id),
+      name: part.name,
+      price: Number(part.price),
+      image: part.image_url || "/images/placeholder.webp",
+    });
+
+    setAddedItemId(part.id);
+    setTimeout(() => setAddedItemId(null), 1500);
+  };
+
+  const handleProceedToCheckout = () => {
+    setIsCartOpen(false);
+    setIsCheckoutOpen(true);
+  };
+
   return (
     <div className="min-h-screen bg-[#0d1117] text-white font-sans antialiased">
       {/* Top Header */}
@@ -121,12 +151,29 @@ export default function SparePartsPage() {
             THEEKSHANA<span className="text-red-500">//</span> PARTS
           </span>
         </Link>
-        <Link
-          href="/"
-          className="text-xs font-bold text-slate-400 hover:text-white transition"
-        >
-          ← Back to Home
-        </Link>
+
+        <div className="flex items-center gap-6">
+          <Link
+            href="/"
+            className="text-xs font-bold text-slate-400 hover:text-white transition hidden sm:block"
+          >
+            ← Back to Home
+          </Link>
+
+          {/* Cart Icon with Live Count Badge */}
+          <button
+            onClick={() => setIsCartOpen(true)}
+            className="relative p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white transition cursor-pointer"
+            title="Open Cart"
+          >
+            <ShoppingBag className="w-5 h-5 text-red-500" />
+            {cartItemCount > 0 && (
+              <span className="absolute -top-1.5 -right-1.5 bg-red-600 text-white text-[10px] font-black w-5 h-5 rounded-full flex items-center justify-center animate-pulse shadow-md">
+                {cartItemCount}
+              </span>
+            )}
+          </button>
+        </div>
       </header>
 
       <div className="max-w-7xl mx-auto px-6 py-8 flex flex-col md:flex-row gap-8">
@@ -277,28 +324,53 @@ export default function SparePartsPage() {
                     </div>
                   </div>
 
-                  <div className="pt-4 border-t border-slate-800/80 mt-4 flex justify-between items-center">
-                    <div>
-                      <p className="text-[10px] text-slate-500 uppercase font-semibold">
-                        Price
-                      </p>
-                      <p className="text-sm font-black text-emerald-400">
-                        LKR{" "}
-                        {Number(part.price).toLocaleString("en-US", {
-                          minimumFractionDigits: 2,
-                          maximumFractionDigits: 2,
-                        })}
-                      </p>
+                  <div className="pt-4 border-t border-slate-800/80 mt-4 space-y-3">
+                    <div className="flex justify-between items-center">
+                      <div>
+                        <p className="text-[10px] text-slate-500 uppercase font-semibold">
+                          Price
+                        </p>
+                        <p className="text-sm font-black text-emerald-400">
+                          LKR{" "}
+                          {Number(part.price).toLocaleString("en-US", {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2,
+                          })}
+                        </p>
+                      </div>
+                      <span
+                        className={`text-[10px] font-bold px-2 py-1 rounded border ${
+                          part.stock > 0
+                            ? "bg-slate-800 text-slate-300 border-slate-700"
+                            : "bg-red-950/50 text-red-400 border-red-900"
+                        }`}
+                      >
+                        {part.stock > 0 ? `Stock: ${part.stock}` : "Out of Stock"}
+                      </span>
                     </div>
-                    <span
-                      className={`text-[10px] font-bold px-2 py-1 rounded border ${
-                        part.stock > 0
-                          ? "bg-slate-800 text-slate-300 border-slate-700"
-                          : "bg-red-950/50 text-red-400 border-red-900"
+
+                    {/* ADD TO CART BUTTON */}
+                    <button
+                      onClick={() => handleAddToCart(part)}
+                      disabled={part.stock <= 0}
+                      className={`w-full py-2.5 rounded-xl font-bold uppercase text-[11px] tracking-wider flex items-center justify-center gap-2 transition cursor-pointer ${
+                        addedItemId === part.id
+                          ? "bg-emerald-600 text-white"
+                          : part.stock > 0
+                          ? "bg-red-600 hover:bg-red-700 text-white shadow-md hover:shadow-lg"
+                          : "bg-slate-800 text-slate-500 cursor-not-allowed"
                       }`}
                     >
-                      {part.stock > 0 ? `Stock: ${part.stock}` : "Out of Stock"}
-                    </span>
+                      {addedItemId === part.id ? (
+                        <>
+                          <Check className="w-3.5 h-3.5" /> Added to Cart!
+                        </>
+                      ) : (
+                        <>
+                          <PlusCircle className="w-3.5 h-3.5" /> Add to Cart
+                        </>
+                      )}
+                    </button>
                   </div>
                 </div>
               ))}
@@ -306,6 +378,18 @@ export default function SparePartsPage() {
           )}
         </main>
       </div>
+
+      {/* ---------------- MODALS & DRAWERS ---------------- */}
+      <CartDrawer
+        isOpen={isCartOpen}
+        onClose={() => setIsCartOpen(false)}
+        onCheckout={handleProceedToCheckout}
+      />
+
+      <CheckoutModal
+        isOpen={isCheckoutOpen}
+        onClose={() => setIsCheckoutOpen(false)}
+      />
     </div>
   );
 }
