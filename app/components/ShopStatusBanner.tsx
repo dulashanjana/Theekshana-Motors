@@ -8,6 +8,12 @@ interface ShopStatusBannerProps {
   variant?: "full" | "badgeOnly";
 }
 
+interface ShopStatusData {
+  is_override?: boolean | null;
+  override_status?: string | null;
+  special_message?: string | null;
+}
+
 export default function ShopStatusBanner({ variant = "full" }: ShopStatusBannerProps) {
   const [status, setStatus] = useState<{
     isOpen: boolean;
@@ -21,7 +27,7 @@ export default function ShopStatusBanner({ variant = "full" }: ShopStatusBannerP
     type: "CLOSED",
   });
 
-  const calculateStatus = useCallback((data: any) => {
+  const calculateStatus = useCallback((data: ShopStatusData | null) => {
     // 1. Check override status from database
     if (data?.is_override) {
       if (data.override_status === "CLOSED") {
@@ -87,33 +93,29 @@ export default function ShopStatusBanner({ variant = "full" }: ShopStatusBannerP
   }, []);
 
   useEffect(() => {
-    let channel: any = null;
-
     const loadStatus = async () => {
       const { data } = await supabase.from("shop_status").select("*").eq("id", 1).single();
-      setStatus(calculateStatus(data));
+      setStatus(calculateStatus(data as ShopStatusData | null));
     };
 
-    loadStatus();
+    void loadStatus();
 
     // Setup Unique channel with safe cleanup to prevent duplicate callback errors
     const channelName = `shop_status_changes_${Math.random()}`;
     
-    channel = supabase
+    const channel = supabase
       .channel(channelName)
       .on(
         "postgres_changes",
         { event: "UPDATE", schema: "public", table: "shop_status", filter: "id=eq.1" },
         (payload) => {
-          setStatus(calculateStatus(payload.new));
+          setStatus(calculateStatus(payload.new as ShopStatusData));
         }
       )
       .subscribe();
 
     return () => {
-      if (channel) {
-        supabase.removeChannel(channel);
-      }
+      void supabase.removeChannel(channel);
     };
   }, [calculateStatus]);
 

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import pool from '@/lib/db';
+import { supabase } from '@/lib/supabase';
 
 export async function GET(request: Request) {
   try {
@@ -8,28 +8,28 @@ export async function GET(request: Request) {
     const model = searchParams.get('model');
     const search = searchParams.get('search');
 
-    let queryText = 'SELECT * FROM spare_parts WHERE 1=1';
-    const values: any[] = [];
+    let query = supabase.from('spare_parts').select('*');
 
     if (brand) {
-      values.push(brand);
-      queryText += ` AND brand = $${values.length}`;
+      query = query.eq('brand', brand);
     }
 
     if (model) {
-      values.push(model);
-      queryText += ` AND model = $${values.length}`;
+      query = query.eq('model', model);
     }
 
     if (search) {
-      values.push(`%${search}%`);
-      queryText += ` AND (name ILIKE $${values.length} OR category ILIKE $${values.length})`;
+      // Supabase .or() භාවිතයෙන් name හෝ category එකේ search term එක අඩංගු දැයි පරීක්ෂා කරයි
+      query = query.or(`name.ilike.%${search}%,category.ilike.%${search}%`);
     }
 
-    queryText += ' ORDER BY created_at DESC';
+    const { data, error } = await query.order('created_at', { ascending: false });
 
-    const result = await pool.query(queryText, values);
-    return NextResponse.json(result.rows, { status: 200 });
+    if (error) {
+      throw error;
+    }
+
+    return NextResponse.json(data, { status: 200 });
   } catch (error) {
     console.error('Fetch Spare Parts Error:', error);
     return NextResponse.json({ error: 'Failed to fetch spare parts' }, { status: 500 });
@@ -41,15 +41,27 @@ export async function POST(request: Request) {
     const body = await request.json();
     const { name, brand, model, category, price, stock, image_url } = body;
 
-    const queryText = `
-      INSERT INTO spare_parts (name, brand, model, category, price, stock, image_url)
-      VALUES ($1, $2, $3, $4, $5, $6, $7)
-      RETURNING *;
-    `;
-    const values = [name, brand, model, category, price, stock, image_url || null];
+    const { data, error } = await supabase
+      .from('spare_parts')
+      .insert([
+        {
+          name,
+          brand,
+          model,
+          category,
+          price,
+          stock,
+          image_url: image_url || null,
+        },
+      ])
+      .select()
+      .single();
 
-    const result = await pool.query(queryText, values);
-    return NextResponse.json(result.rows[0], { status: 201 });
+    if (error) {
+      throw error;
+    }
+
+    return NextResponse.json(data, { status: 201 });
   } catch (error) {
     console.error('Create Spare Part Error:', error);
     return NextResponse.json({ error: 'Failed to create spare part' }, { status: 500 });

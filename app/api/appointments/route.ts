@@ -1,17 +1,26 @@
 import { NextResponse } from "next/server";
-import pool from "@/lib/db";
+import { supabase } from "@/lib/supabase";
 
 // 1. Get all appointments (Admin Dashboard)
 export async function GET() {
   try {
-    const result = await pool.query(
-      'SELECT * FROM "Appointment" ORDER BY "createdAt" DESC'
-    );
-    return NextResponse.json(result.rows, { status: 200 });
-  } catch (error) {
+    const { data, error } = await supabase
+      .from("Appointment")
+      .select("*")
+      .order("createdAt", { ascending: false });
+
+    if (error) throw error;
+
+    return NextResponse.json(data, { status: 200 });
+  } catch (error: unknown) {
     console.error("Fetch Error:", error);
     return NextResponse.json(
-      { error: "Failed to fetch appointments" },
+      {
+        error:
+          error instanceof Error
+            ? error.message
+            : "Failed to fetch appointments",
+      },
       { status: 500 }
     );
   }
@@ -33,31 +42,36 @@ export async function POST(req: Request) {
       time,
     } = body;
 
-    const query = `
-      INSERT INTO "Appointment" 
-      ("firstName", "lastName", "mobile", "email", "vehicleNumber", "bikeBrand", "service", "date", "time")
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-      RETURNING *;
-    `;
+    const { data, error } = await supabase
+      .from("Appointment")
+      .insert([
+        {
+          firstName,
+          lastName,
+          mobile,
+          email,
+          vehicleNumber,
+          bikeBrand,
+          service,
+          date,
+          time,
+        },
+      ])
+      .select()
+      .single();
 
-    const values = [
-      firstName,
-      lastName,
-      mobile,
-      email,
-      vehicleNumber,
-      bikeBrand,
-      service,
-      date,
-      time,
-    ];
+    if (error) throw error;
 
-    const result = await pool.query(query, values);
-    return NextResponse.json(result.rows[0], { status: 201 });
-  } catch (error) {
+    return NextResponse.json(data, { status: 201 });
+  } catch (error: unknown) {
     console.error("Create Error:", error);
     return NextResponse.json(
-      { error: "Failed to create appointment" },
+      {
+        error:
+          error instanceof Error
+            ? error.message
+            : "Failed to create appointment",
+      },
       { status: 500 }
     );
   }

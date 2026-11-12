@@ -2,14 +2,17 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation"; // Router navigation සදහා
-import { motion, AnimatePresence } from "framer-motion";
-import { ChevronDown, Wrench, ShieldCheck, MapPin, Calendar, Package } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { motion } from "framer-motion";
+import { ChevronDown, Wrench, ShieldCheck, MapPin, Calendar, Package, ShoppingBag } from "lucide-react";
 import Services from "./components/Services";
 import Contact from "./components/Contact";
 import BookingModal from "./components/BookingModal";
 import AdminLoginModal from "./components/AdminLoginModal";
-import ShopStatusBanner from "./components/ShopStatusBanner";
+import CartDrawer from "./components/CartDrawer";
+import CheckoutModal from "./components/CheckoutModal";
+import AnimatedHeroTitle from "./components/AnimatedHeroTitle";
+import { useCartStore } from "@/lib/useCartStore";
 
 // Background images list for the services section
 const serviceBgImages = [
@@ -21,7 +24,15 @@ const serviceBgImages = [
 export default function HomePage() {
   const router = useRouter();
 
-  // Modal Control States
+  // Cart & E-commerce Modal States
+  const { cart } = useCartStore();
+  const [isCartOpen, setIsCartOpen] = useState(false);
+  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+
+  // Total item count in cart for live badge
+  const cartItemCount = cart.reduce((total, item) => total + item.quantity, 0);
+
+  // Booking Modal Control States
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedService, setSelectedService] = useState("");
 
@@ -38,7 +49,7 @@ export default function HomePage() {
   useEffect(() => {
     const timer = setInterval(() => {
       setCurrentBgIndex((prevIndex) => (prevIndex + 1) % serviceBgImages.length);
-    }, 5000); // සෑම තත්පර 5කට වතාවක් image එක මාරු වේ
+    }, 5000);
     return () => clearInterval(timer);
   }, []);
 
@@ -57,7 +68,7 @@ export default function HomePage() {
     } else {
       clickTimerRef.current = setTimeout(() => {
         clickCountRef.current = 0;
-      }, 500); // 500ms ඇතුලත 3 පාරක් click කළ යුතුය
+      }, 500);
     }
   };
 
@@ -77,7 +88,13 @@ export default function HomePage() {
     setIsModalOpen(true);
   };
 
-  // Admin login සාර්ථක වූ විට Admin Dashboard route එකට navigate වීම
+  // Open Checkout Modal from Cart Drawer
+  const handleProceedToCheckout = () => {
+    setIsCartOpen(false);
+    setIsCheckoutOpen(true);
+  };
+
+  // Admin login success redirect
   const handleAdminLoginSuccess = () => {
     router.push("/admin");
   };
@@ -95,7 +112,7 @@ export default function HomePage() {
                 THEEKSHANA
               </span>
               <span className="text-2xl font-black tracking-tighter text-slate-900">
-                MOTORS<span className="text-red-600">//</span>
+                MOTORS<span className="text-red-600">{"//"}</span>
               </span>
             </div>
           </div>
@@ -107,7 +124,6 @@ export default function HomePage() {
             <a href="#services" onClick={(e) => scrollToSection(e, "services")} className="hover:text-red-600 transition cursor-pointer">
               Services
             </a>
-            {/* SPARE PARTS ROUTE LINK */}
             <Link href="/spare-parts" className="hover:text-red-600 transition cursor-pointer flex items-center gap-1">
               Spare Parts
             </Link>
@@ -120,6 +136,20 @@ export default function HomePage() {
           </nav>
 
           <div className="flex items-center gap-4">
+            {/* CART ICON BUTTON WITH LIVE BADGE */}
+            <button
+              onClick={() => setIsCartOpen(true)}
+              className="relative p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 transition cursor-pointer"
+              title="View Cart"
+            >
+              <ShoppingBag className="w-5 h-5 text-red-600" />
+              {cartItemCount > 0 && (
+                <span className="absolute -top-1.5 -right-1.5 bg-red-600 text-white text-[10px] font-black w-5 h-5 rounded-full flex items-center justify-center animate-pulse shadow-md">
+                  {cartItemCount}
+                </span>
+              )}
+            </button>
+
             {/* BOOK NOW BUTTON */}
             <button
               onClick={() => handleOpenBooking("General Booking")}
@@ -141,24 +171,30 @@ export default function HomePage() {
           <div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/40 to-black/70" />
         </div>
 
-        <div className="absolute inset-y-0 right-1/3 w-24 bg-red-600 z-10 hidden lg:block transform -skew-x-12 translate-x-12 shadow-2xl opacity-90" />
+        {/* RED DIAGONAL ACCENT BAR */}
+        <div className="absolute inset-y-0 right-1/3 w-24 bg-red-600/50 z-0 hidden lg:block transform -skew-x-12 translate-x-12 shadow-xl backdrop-blur-xs pointer-events-none" />
 
         <div className="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-20 pb-8 h-full flex flex-col justify-between">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center my-auto">
+            
+            {/* LEFT CONTENT CONTAINER WITH EXPRESSIVE ANIMATED TITLE */}
             <motion.div 
-              initial={{ opacity: 0, x: -50 }}
+              initial={{ opacity: 0, x: -120 }}
               animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.8 }}
-              className="lg:col-span-7 space-y-6 text-white"
+              transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
+              className="lg:col-span-7 space-y-6 text-white relative z-10"
             >
-              <div className="inline-flex items-center gap-2 px-3 py-1 bg-red-600/90 text-white text-xs font-bold uppercase tracking-widest rounded-sm">
+              <motion.div 
+                initial={{ opacity: 0, y: -20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6, delay: 0.2 }}
+                className="inline-flex items-center gap-2 px-3 py-1 bg-red-600/90 text-white text-xs font-bold uppercase tracking-widest rounded-sm"
+              >
                 <MapPin className="w-3.5 h-3.5" /> Premier Auto Care Hub
-              </div>
+              </motion.div>
               
-              <h1 className="text-4xl sm:text-6xl lg:text-7xl font-black uppercase tracking-tight leading-none text-white drop-shadow-md">
-                THEEKSHANA <br />
-                <span className="text-red-500">MOTORS</span>
-              </h1>
+              {/* ANIMATED EXPRESSIVE TITLE */}
+              <AnimatedHeroTitle />
 
               <p className="text-lg sm:text-xl text-slate-200 font-medium max-w-xl leading-relaxed">
                 Your premier hub for all automotive needs. Advanced diagnostics, precision engine tuning, and comprehensive servicing.
@@ -180,13 +216,14 @@ export default function HomePage() {
               </div>
             </motion.div>
 
+            {/* FLOATING STATS CARD */}
             <motion.div 
-              initial={{ opacity: 0, y: 50 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.2 }}
-              className="lg:col-span-5"
+              initial={{ opacity: 0, x: 120 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1], delay: 0.2 }}
+              className="lg:col-span-5 relative z-10"
             >
-              <div className="bg-slate-900/85 backdrop-blur-md border border-slate-700/60 p-8 rounded-2xl shadow-2xl text-white space-y-6">
+              <div className="bg-slate-900/90 backdrop-blur-md border border-slate-700/60 p-8 rounded-2xl shadow-2xl text-white space-y-6">
                 <div className="border-b border-slate-800 pb-5">
                   <span className="text-xs uppercase tracking-widest font-bold text-slate-400 block mb-1">
                     GUARANTEED
@@ -241,23 +278,21 @@ export default function HomePage() {
         </div>
       </section>
 
-     {/* ---------------- SERVICES SECTION WITH AUTO-SLIDING BACKGROUND ---------------- */}
+      {/* ---------------- SERVICES SECTION ---------------- */}
       <div id="services" className="relative scroll-mt-20 overflow-hidden py-24">
-        {/* Background Slider Layer with Smooth CSS Transition */}
         <div className="absolute inset-0 z-0 pointer-events-none">
           <div
             className="absolute inset-0 bg-cover bg-center filter brightness-[0.25] transition-all duration-1000 ease-in-out"
             style={{ backgroundImage: `url(${serviceBgImages[currentBgIndex]})` }}
           />
-          {/* Dark Overlay */}
           <div className="absolute inset-0 bg-slate-950/50 backdrop-blur-[2px]" />
         </div>
 
-        {/* Services Content Container */}
         <div className="relative z-10">
           <Services onSelectService={handleOpenBooking} />
         </div>
       </div>
+
       {/* ---------------- ABOUT US SECTION ---------------- */}
       <section id="about" className="py-20 bg-slate-900 text-white relative scroll-mt-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -339,7 +374,7 @@ export default function HomePage() {
       {/* ---------------- CONTACT SECTION ---------------- */}
       <Contact />
 
-      {/* ---------------- MODALS ---------------- */}
+      {/* ---------------- MODALS & DRAWERS ---------------- */}
       <BookingModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
@@ -350,6 +385,17 @@ export default function HomePage() {
         isOpen={isAdminModalOpen}
         onClose={() => setIsAdminModalOpen(false)}
         onSuccess={handleAdminLoginSuccess}
+      />
+
+      <CartDrawer
+        isOpen={isCartOpen}
+        onClose={() => setIsCartOpen(false)}
+        onCheckout={handleProceedToCheckout}
+      />
+
+      <CheckoutModal
+        isOpen={isCheckoutOpen}
+        onClose={() => setIsCheckoutOpen(false)}
       />
     </div>
   );
