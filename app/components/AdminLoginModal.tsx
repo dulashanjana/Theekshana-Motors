@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { X, Lock, Mail, ShieldAlert } from "lucide-react";
+import { X, Lock, ShieldAlert } from "lucide-react";
 
 interface AdminLoginModalProps {
   isOpen: boolean;
@@ -14,40 +14,42 @@ export default function AdminLoginModal({
   onClose,
   onSuccess,
 }: AdminLoginModalProps) {
-  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
-
-  // Authorized Admin Emails
-  const ALLOWED_EMAILS = [
-    "dulashanjana@gmail.com",
-    "manager@theekshanamotors.com",
-  ];
-  
-  // Unique Admin Password
-  const ADMIN_PASSWORD = "Dula#0221";
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (!isOpen) return null;
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
 
-    const formattedEmail = email.trim().toLowerCase();
+    setIsSubmitting(true);
 
-    if (!ALLOWED_EMAILS.includes(formattedEmail)) {
-      setError("Unauthorized Email Address.");
-      return;
+    try {
+      const response = await fetch("/api/admin/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password }),
+      });
+
+      if (!response.ok) {
+        setError(
+          response.status === 401
+            ? "Invalid Admin Password."
+            : "Unable to sign in. Please try again."
+        );
+        return;
+      }
+
+      setPassword("");
+      onSuccess();
+      onClose();
+    } catch {
+      setError("Network error. Please try again.");
+    } finally {
+      setIsSubmitting(false);
     }
-
-    if (password !== ADMIN_PASSWORD) {
-      setError("Invalid Admin Password.");
-      return;
-    }
-
-    // Login successful
-    onSuccess();
-    onClose();
   };
 
   return (
@@ -84,23 +86,6 @@ export default function AdminLoginModal({
         <form onSubmit={handleLogin} className="space-y-4">
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-              Admin Email
-            </label>
-            <div className="relative">
-              <Mail className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@theekshanamotors.com"
-                className="w-full bg-[#0d1117] border border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-sm text-slate-200 placeholder-slate-600 focus:outline-none focus:border-red-500 transition"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
               Unique Password
             </label>
             <div className="relative">
@@ -110,7 +95,7 @@ export default function AdminLoginModal({
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••••••"
+                placeholder="Enter admin password"
                 className="w-full bg-[#0d1117] border border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-sm text-slate-200 placeholder-slate-600 focus:outline-none focus:border-red-500 transition"
               />
             </div>
@@ -118,9 +103,10 @@ export default function AdminLoginModal({
 
           <button
             type="submit"
+            disabled={isSubmitting}
             className="w-full mt-2 bg-red-600 hover:bg-red-700 text-white font-bold py-3 rounded-xl uppercase tracking-wider text-xs transition shadow-lg cursor-pointer"
           >
-            Authenticate & Access Panel
+            {isSubmitting ? "Authenticating..." : "Authenticate & Access Panel"}
           </button>
         </form>
       </div>
