@@ -13,27 +13,33 @@ export default function AdminStatusControl() {
   const [upcomingEvent, setUpcomingEvent] = useState("");
   const [eventDate, setEventDate] = useState("");
 
-  // get real time status from db
-  const fetchStatus = async () => {
-    setLoading(true);
-    const { data, error } = await supabase
-      .from("shop_status")
-      .select("*")
-      .eq("id", 1)
-      .single();
-
-    if (data && !error) {
-      setIsOverride(data.is_override);
-      setOverrideStatus(data.override_status);
-      setSpecialMessage(data.special_message || "");
-      setUpcomingEvent(data.upcoming_event || "");
-      setEventDate(data.event_date || "");
-    }
-    setLoading(false);
-  };
-
   useEffect(() => {
-    fetchStatus();
+    let active = true;
+
+    const loadStatus = async () => {
+      const { data, error } = await supabase
+        .from("shop_status")
+        .select("*")
+        .eq("id", 1)
+        .single();
+
+      if (!active) return;
+
+      if (data && !error) {
+        setIsOverride(data.is_override);
+        setOverrideStatus(data.override_status);
+        setSpecialMessage(data.special_message || "");
+        setUpcomingEvent(data.upcoming_event || "");
+        setEventDate(data.event_date || "");
+      }
+      setLoading(false);
+    };
+
+    void loadStatus();
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   // Status Save කිරීම

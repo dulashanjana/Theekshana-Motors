@@ -39,22 +39,28 @@ export default function AppointmentsPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [loading, setLoading] = useState(true);
 
-  const fetchAppointments = async () => {
-    try {
-      const res = await fetch("/api/appointments");
-      if (res.ok) {
-        const data: Appointment[] = await res.json();
-        setAppointments(data);
-      }
-    } catch (err) {
-      console.error("Error fetching appointments:", err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    fetchAppointments();
+    let active = true;
+
+    const loadAppointments = async () => {
+      try {
+        const res = await fetch("/api/appointments");
+        if (res.ok) {
+          const data: Appointment[] = await res.json();
+          if (active) setAppointments(data);
+        }
+      } catch (err) {
+        console.error("Error fetching appointments:", err);
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    void loadAppointments();
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   // Filter Appointments by Search Term
@@ -80,7 +86,7 @@ export default function AppointmentsPage() {
                 <Car className="w-5 h-5" />
               </div>
               <span className="font-black text-lg tracking-tight">
-                THEEKSHANA<span className="text-red-500">//</span>
+                THEEKSHANA<span className="text-red-500">{"//"}</span>
               </span>
             </Link>
           </div>

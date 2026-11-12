@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
 import { X, Calendar as CalendarIcon, ChevronLeft, ChevronRight } from "lucide-react";
 
@@ -21,35 +21,49 @@ export default function ShopCalendarModal({ isOpen, onClose }: ShopCalendarModal
   // Calendar state
   const [currentDate, setCurrentDate] = useState(new Date());
 
-  useEffect(() => {
-    if (isOpen) {
-      fetchEventDetails();
-    }
-  }, [isOpen]);
-
-  const fetchEventDetails = async () => {
-    setLoading(true);
-    // මෙතැන "event-date" වෙනුවට event_date ලෙස නිවැරදි කරන ලදී
-    const { data, error } = await supabase
+  const fetchEventDetails = useCallback(async () => {
+    return supabase
       .from("shop_status")
       .select("upcoming_event, event_date, special_message, override_status")
       .eq("id", 1)
       .single();
+  }, []);
 
-    if (data && !error) {
-      setEventData(data);
-      if (data.event_date) {
-        // Set calendar view to the event month if available (Avoiding UTC offset issues)
-        const parts = data.event_date.split("-");
-        if (parts.length === 3) {
-          const year = parseInt(parts[0], 10);
-          const month = parseInt(parts[1], 10) - 1;
-          const day = parseInt(parts[2], 10);
-          setCurrentDate(new Date(year, month, day));
+  useEffect(() => {
+    if (!isOpen) return;
+
+    let active = true;
+
+    const loadEventDetails = async () => {
+      const { data, error } = await fetchEventDetails();
+      if (!active) return;
+
+      if (data && !error) {
+        setEventData(data);
+        if (data.event_date) {
+          // Set calendar view to the event month if available (Avoiding UTC offset issues)
+          const parts = data.event_date.split("-");
+          if (parts.length === 3) {
+            const year = parseInt(parts[0], 10);
+            const month = parseInt(parts[1], 10) - 1;
+            const day = parseInt(parts[2], 10);
+            setCurrentDate(new Date(year, month, day));
+          }
         }
       }
-    }
-    setLoading(false);
+      setLoading(false);
+    };
+
+    void loadEventDetails();
+
+    return () => {
+      active = false;
+    };
+  }, [isOpen, fetchEventDetails]);
+
+  const handleClose = () => {
+    setLoading(true);
+    onClose();
   };
 
   if (!isOpen) return null;
@@ -100,7 +114,7 @@ export default function ShopCalendarModal({ isOpen, onClose }: ShopCalendarModal
             <h3 className="text-base font-black uppercase tracking-tight">Shop Schedule</h3>
           </div>
           <button
-            onClick={onClose}
+            onClick={handleClose}
             className="text-slate-400 hover:text-white bg-slate-800/50 hover:bg-slate-800 p-2 rounded-lg transition"
           >
             <X className="w-5 h-5" />
@@ -185,7 +199,7 @@ export default function ShopCalendarModal({ isOpen, onClose }: ShopCalendarModal
 
         {/* Modal Footer / Close Button */}
         <button
-          onClick={onClose}
+          onClick={handleClose}
           className="w-full bg-slate-800 hover:bg-slate-700 text-white font-bold py-2.5 rounded-xl text-xs uppercase tracking-wider transition"
         >
           Close

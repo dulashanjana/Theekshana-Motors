@@ -70,9 +70,13 @@ export default function CheckoutModal({ isOpen, onClose }: CheckoutModalProps) {
       // Success sequence
       setIsSuccess(true);
       clearCart();
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Error placing order:", error);
-      setErrorMessage(error.message || "Failed to place order. Please try again.");
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : "Failed to place order. Please try again."
+      );
     } finally {
       setIsSubmitting(false);
     }

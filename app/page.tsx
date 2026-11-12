@@ -3,16 +3,15 @@
 import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { ChevronDown, Wrench, ShieldCheck, MapPin, Calendar, Package, ShoppingBag } from "lucide-react";
 import Services from "./components/Services";
 import Contact from "./components/Contact";
 import BookingModal from "./components/BookingModal";
 import AdminLoginModal from "./components/AdminLoginModal";
-import ShopStatusBanner from "./components/ShopStatusBanner";
 import CartDrawer from "./components/CartDrawer";
 import CheckoutModal from "./components/CheckoutModal";
-import TypewriterText from "./components/TypewriterText";
+import AnimatedHeroTitle from "./components/AnimatedHeroTitle";
 import { useCartStore } from "@/lib/useCartStore";
 
 // Background images list for the services section
@@ -113,7 +112,7 @@ export default function HomePage() {
                 THEEKSHANA
               </span>
               <span className="text-2xl font-black tracking-tighter text-slate-900">
-                MOTORS<span className="text-red-600">//</span>
+                MOTORS<span className="text-red-600">{"//"}</span>
               </span>
             </div>
           </div>
@@ -125,7 +124,6 @@ export default function HomePage() {
             <a href="#services" onClick={(e) => scrollToSection(e, "services")} className="hover:text-red-600 transition cursor-pointer">
               Services
             </a>
-            {/* SPARE PARTS ROUTE LINK */}
             <Link href="/spare-parts" className="hover:text-red-600 transition cursor-pointer flex items-center gap-1">
               Spare Parts
             </Link>
@@ -179,7 +177,7 @@ export default function HomePage() {
         <div className="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-20 pb-8 h-full flex flex-col justify-between">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center my-auto">
             
-            {/* LEFT CONTENT CONTAINER WITH TYPEWRITER EFFECT */}
+            {/* LEFT CONTENT CONTAINER WITH EXPRESSIVE ANIMATED TITLE */}
             <motion.div 
               initial={{ opacity: 0, x: -120 }}
               animate={{ opacity: 1, x: 0 }}
@@ -195,18 +193,11 @@ export default function HomePage() {
                 <MapPin className="w-3.5 h-3.5" /> Premier Auto Care Hub
               </motion.div>
               
-              <h1 className="text-4xl sm:text-6xl lg:text-7xl font-black uppercase tracking-tight leading-none text-white drop-shadow-md min-h-[120px] sm:min-h-[150px]">
-                <TypewriterText text="THEEKSHANA" speed={80} delay={0.2} /> <br />
-                <TypewriterText text="MOTORS" speed={80} delay={1.2} className="text-red-500" />
-              </h1>
+              {/* ANIMATED EXPRESSIVE TITLE */}
+              <AnimatedHeroTitle />
 
-              <p className="text-lg sm:text-xl text-slate-200 font-medium max-w-xl leading-relaxed min-h-[80px]">
-                <TypewriterText 
-                  text="Your premier hub for all automotive needs. Advanced diagnostics, precision engine tuning, and comprehensive servicing."
-                  speed={25}
-                  delay={1.9}
-                  showCursor={false}
-                />
+              <p className="text-lg sm:text-xl text-slate-200 font-medium max-w-xl leading-relaxed">
+                Your premier hub for all automotive needs. Advanced diagnostics, precision engine tuning, and comprehensive servicing.
               </p>
 
               <div className="pt-2 flex flex-wrap gap-4">

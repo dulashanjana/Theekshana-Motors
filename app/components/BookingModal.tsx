@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { X, Calendar, Clock, Bike, User, Phone, Mail, FileText, Wrench } from "lucide-react";
 
 interface BookingModalProps {
@@ -10,26 +10,29 @@ interface BookingModalProps {
 }
 
 export default function BookingModal({ isOpen, onClose, selectedService }: BookingModalProps) {
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState(() => ({
     firstName: "",
     lastName: "",
     mobile: "",
     email: "",
     vehicleNumber: "",
     bikeBrand: "Bajaj",
-    service: "Mechanical & Electrical Repairs",
+    service: selectedService || "Mechanical & Electrical Repairs",
     date: "",
     time: "09:00",
-  });
+  }));
+  const [previousSelectedService, setPreviousSelectedService] =
+    useState(selectedService);
 
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
-  useEffect(() => {
+  if (selectedService !== previousSelectedService) {
+    setPreviousSelectedService(selectedService);
     if (selectedService) {
       setFormData((prev) => ({ ...prev, service: selectedService }));
     }
-  }, [selectedService]);
+  }
 
   if (!isOpen) return null;
 

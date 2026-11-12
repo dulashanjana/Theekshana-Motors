@@ -51,31 +51,50 @@ export default function SparePartsPage() {
     fetchAllForFilters();
   }, []);
 
-  // Fetch spare parts matching selected filter parameters
+  const fetchFilteredParts = useCallback(async () => {
+    const params = new URLSearchParams();
+    if (selectedBrand !== "All") params.append("brand", selectedBrand);
+    if (selectedModel !== "All") params.append("model", selectedModel);
+    if (searchTerm.trim()) params.append("search", searchTerm.trim());
+
+    const res = await fetch(`/api/spare-parts?${params.toString()}`);
+    if (!res.ok) return null;
+    return (await res.json()) as SparePart[];
+  }, [selectedBrand, selectedModel, searchTerm]);
+
   const fetchParts = useCallback(async () => {
     setLoading(true);
     try {
-      const params = new URLSearchParams();
-      if (selectedBrand !== "All") params.append("brand", selectedBrand);
-      if (selectedModel !== "All") params.append("model", selectedModel);
-      if (searchTerm.trim()) params.append("search", searchTerm.trim());
-
-      const res = await fetch(`/api/spare-parts?${params.toString()}`);
-      if (res.ok) {
-        const data = await res.json();
-        setParts(data);
-      }
+      const data = await fetchFilteredParts();
+      if (data) setParts(data);
     } catch (err) {
       console.error("Failed to fetch filtered spare parts:", err);
     } finally {
       setLoading(false);
     }
-  }, [selectedBrand, selectedModel, searchTerm]);
+  }, [fetchFilteredParts]);
 
   // Trigger search on filter changes
   useEffect(() => {
-    fetchParts();
-  }, [selectedBrand, selectedModel, fetchParts]);
+    let active = true;
+
+    const loadParts = async () => {
+      try {
+        const data = await fetchFilteredParts();
+        if (active && data) setParts(data);
+      } catch (err) {
+        console.error("Failed to fetch filtered spare parts:", err);
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    void loadParts();
+
+    return () => {
+      active = false;
+    };
+  }, [fetchFilteredParts]);
 
   // Extract unique brands without duplicate casing
   const brandsList = useMemo(() => {
@@ -116,6 +135,7 @@ export default function SparePartsPage() {
 
   // Reset all filters to default state
   const handleResetFilters = () => {
+    setLoading(true);
     setSelectedBrand("All");
     setSelectedModel("All");
     setSearchTerm("");
@@ -148,7 +168,7 @@ export default function SparePartsPage() {
             <Car className="w-5 h-5" />
           </div>
           <span className="font-black text-lg tracking-tight">
-            THEEKSHANA<span className="text-red-500">//</span> PARTS
+            THEEKSHANA<span className="text-red-500">{"//"}</span> PARTS
           </span>
         </Link>
 
@@ -207,7 +227,10 @@ export default function SparePartsPage() {
                 type="text"
                 placeholder="e.g. Brake pads..."
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                onChange={(e) => {
+                  setLoading(true);
+                  setSearchTerm(e.target.value);
+                }}
                 onKeyDown={(e) => e.key === "Enter" && fetchParts()}
                 className="w-full bg-[#0d1117] border border-slate-800 rounded-xl pl-3 pr-8 py-2 text-xs text-slate-200 focus:outline-none focus:border-red-500 transition"
               />
@@ -229,6 +252,7 @@ export default function SparePartsPage() {
             <select
               value={selectedBrand}
               onChange={(e) => {
+                setLoading(true);
                 setSelectedBrand(e.target.value);
                 setSelectedModel("All");
               }}
@@ -249,7 +273,10 @@ export default function SparePartsPage() {
             </label>
             <select
               value={selectedModel}
-              onChange={(e) => setSelectedModel(e.target.value)}
+              onChange={(e) => {
+                setLoading(true);
+                setSelectedModel(e.target.value);
+              }}
               disabled={selectedBrand === "All"}
               className="w-full bg-[#0d1117] border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-red-500 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
             >

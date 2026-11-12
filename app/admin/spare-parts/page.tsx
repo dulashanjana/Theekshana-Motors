@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import Link from "next/link";
 import {
   Plus,
@@ -52,25 +52,44 @@ export default function AdminSparePartsPage() {
     image_url: "",
   });
 
-  // Fetch Spare Parts from Supabase
-  const fetchParts = async () => {
-    setLoading(true);
+  const loadParts = useCallback(async () => {
     const { data, error } = await supabase
       .from("spare_parts")
       .select("*")
       .order("id", { ascending: false });
 
-    if (!error && data) {
-      setParts(data);
-    } else if (error) {
+    if (error) {
       console.error("Error fetching parts:", error.message);
+      return null;
     }
+
+    return data;
+  }, []);
+
+  const fetchParts = async () => {
+    setLoading(true);
+    const data = await loadParts();
+    if (data) setParts(data);
     setLoading(false);
   };
 
   useEffect(() => {
-    fetchParts();
-  }, []);
+    let active = true;
+
+    const load = async () => {
+      const data = await loadParts();
+      if (active) {
+        if (data) setParts(data);
+        setLoading(false);
+      }
+    };
+
+    void load();
+
+    return () => {
+      active = false;
+    };
+  }, [loadParts]);
 
   // Handle Image Upload to Supabase Storage Bucket ('spare-parts')
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -97,8 +116,11 @@ export default function AdminSparePartsPage() {
         .getPublicUrl(filePath);
 
       setFormData((prev) => ({ ...prev, image_url: data.publicUrl }));
-    } catch (error: any) {
-      alert("Error uploading image: " + error.message);
+    } catch (error: unknown) {
+      alert(
+        "Error uploading image: " +
+          (error instanceof Error ? error.message : "Unknown error")
+      );
     }
     finally {
       setUploading(false);

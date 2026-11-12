@@ -29,7 +29,7 @@ export default function AdminShopStatusPage() {
                 <Car className="w-5 h-5" />
               </div>
               <span className="font-black text-lg tracking-tight">
-                THEEKSHANA<span className="text-red-500">//</span>
+                THEEKSHANA<span className="text-red-500">{"//"}</span>
               </span>
             </Link>
           </div>

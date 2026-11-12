@@ -12,10 +12,15 @@ export async function GET() {
     if (error) throw error;
 
     return NextResponse.json(data, { status: 200 });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Fetch Error:", error);
     return NextResponse.json(
-      { error: error.message || "Failed to fetch appointments" },
+      {
+        error:
+          error instanceof Error
+            ? error.message
+            : "Failed to fetch appointments",
+      },
       { status: 500 }
     );
   }
@@ -58,10 +63,15 @@ export async function POST(req: Request) {
     if (error) throw error;
 
     return NextResponse.json(data, { status: 201 });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Create Error:", error);
     return NextResponse.json(
-      { error: error.message || "Failed to create appointment" },
+      {
+        error:
+          error instanceof Error
+            ? error.message
+            : "Failed to create appointment",
+      },
       { status: 500 }
     );
   }
